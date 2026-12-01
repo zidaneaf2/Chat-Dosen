@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b5c55">
+<title>Chat Dosen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: aplikasi utilitas harian, tenang dan cepat dipakai satu tangan
+   IDEA: buku kontak + jadwal kuliah; pesan tampil sebagai gelembung chat sebelum dikirim
+   PICTURE: daftar matkul per hari dengan jam besar; layar tulis dengan gelembung pratinjau
+   COLOUR and TYPE: putih, teks slate, aksen hijau tua kebiruan #0b5c55; Plus Jakarta Sans
+   LAYOUT: dua layar (daftar, tulis), app bar atas, tombol kirim menempel di bawah */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f5f4,#0f1312);--surface:light-dark(#ffffff,#171c1b);--ink:light-dark(#16201e,#e8eeec);
+ --mute:light-dark(#5b6764,#9aa8a4);--line:light-dark(#e2e6e4,#26302e);
+ --brand:light-dark(#0b5c55,#5cc4b6);--brandInk:light-dark(#ffffff,#06201d);--brandSoft:light-dark(#e3f1ef,#14302c);
+ --bubble:light-dark(#dff3ec,#1c3a33);--warn:light-dark(#8a4a00,#ffbf73);--warnSoft:light-dark(#fff3e2,#33260f);--danger:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button,.btn{font:inherit;font-weight:600;font-size:15px;min-height:44px;border-radius:12px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;text-decoration:none;color:var(--ink);background:transparent;transition:background .15s,transform .1s}
+button:active,.btn:active{transform:scale(.98)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brandSoft)}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.wrap{max-width:640px;margin:0 auto}
+.bar{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--brandInk)}
+.bar .wrap{display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:60px}
+.bar h1{font-size:19px;margin:0;font-weight:700;line-height:1.2}
+.bar .sub{font-size:13px;opacity:.82}
+.bar .grow{flex:1}
+.bar button{color:inherit;padding:0 10px}
+.bar button:hover{background:rgba(255,255,255,.12)}
+.who{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;background:rgba(255,255,255,.14);border-radius:99px;padding:0 12px 0 4px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.who .av{width:30px;height:30px;background:var(--brandInk);color:var(--brand);font-size:12px}
+.pad{padding:14px 14px 28px}
+.search{position:relative;margin-bottom:6px}
+.search svg{position:absolute;left:12px;top:13px;color:var(--mute)}
+.search input{padding-left:40px;background:var(--surface);border-color:transparent;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.setup{background:var(--surface);border-radius:16px;padding:16px;margin-bottom:14px;border:1.5px solid var(--brand)}
+.setup h2{font-size:17px;margin:0}.setup p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.nrp{display:flex;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:12px}
+.nrp:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px var(--brandSoft)}
+.nrp span{flex:none;padding-left:12px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.nrp input{border:0;box-shadow:none!important;padding-left:1px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.day{font-size:13px;font-weight:700;color:var(--mute);margin:20px 4px 8px}
+.group{background:var(--surface);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;border-radius:0;min-height:72px;font-weight:400}
+.item+.item{border-top:1px solid var(--line)}
+.item:hover{background:var(--brandSoft)}
+.time{flex:none;width:52px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.2}
+.time small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.info{flex:1}.mk{font-weight:700;font-size:15px;line-height:1.3}
+.ds{font-size:14px;color:var(--mute);line-height:1.35;margin-top:2px}
+.ds.miss{color:var(--warn);font-weight:600}
+.item>svg{color:var(--mute)}
+.add{width:100%;margin-top:14px;color:var(--brand);background:var(--surface);border:1.5px dashed var(--line)}
+details{margin-top:20px;background:var(--surface);border-radius:16px;padding:0 14px}
+summary{min-height:52px;display:flex;align-items:center;font-weight:600;font-size:15px;cursor:pointer}
+details[open]{padding-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+.sec{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.pri{background:var(--brand);color:var(--brandInk)}
+.pri:hover{filter:brightness(1.08)}
+/* compose */
+#compose{min-height:100%;display:flex;flex-direction:column;width:100%;overflow-x:hidden}
+#compose>main{width:100%}
+#compose .pad{flex:1;padding-bottom:110px}
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 6px;margin:0 -2px}
+.chips button{flex:none;scroll-snap-align:start;min-height:40px;border-radius:99px;background:var(--surface);border:1.5px solid var(--line);font-weight:600;font-size:14px;padding:0 14px}
+.chips button[aria-pressed=true]{background:var(--brand);color:var(--brandInk);border-color:var(--brand)}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);margin:18px 2px 8px}
+.fields{background:var(--surface);border-radius:16px;padding:2px 14px 14px}
+.chat{margin-top:4px;padding:16px 12px;border-radius:16px;background:light-dark(#e9ece8,#121716);background-image:radial-gradient(light-dark(rgba(11,92,85,.06),rgba(92,196,182,.05)) 1px,transparent 1px);background-size:14px 14px}
+.bubble{margin-left:auto;max-width:92%;background:var(--bubble);border-radius:16px 4px 16px 16px;padding:10px 12px 6px;box-shadow:0 1px 1px rgba(0,0,0,.08);position:relative}
+.bubble textarea{border:0;background:transparent;padding:0;min-height:0;resize:none;line-height:1.5;font-size:15px;overflow:hidden;box-shadow:none!important}
+.meta{display:flex;justify-content:flex-end;gap:4px;font-size:11px;color:var(--mute);margin-top:2px}
+.note{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mute);margin:10px 2px 0}
+.note svg{width:16px;height:16px;margin-top:2px}
+.warnbox{display:flex;gap:10px;align-items:flex-start;background:var(--warnSoft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.dock .wrap{display:flex;gap:10px}
+.dock .sec{flex:0 0 auto}
+.dock .pri{flex:1;font-size:16px;min-height:50px}
+.dock .pri[aria-disabled=true]{opacity:.45}
+.dock .sec{min-height:50px}
+[hidden]{display:none!important}
+dialog{border:0;border-radius:20px;padding:0;width:min(520px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(5,15,13,.55)}
+dialog form{padding:20px}
+dialog h2{margin:0;font-size:19px}
+.del{color:var(--danger)}
+#toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+ <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></symbol>
+ <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></symbol>
+</svg>
+
+<!-- LAYAR DAFTAR -->
+<div id="home">
+ <header class="bar"><div class="wrap">
+  <div class="grow"><h1>Chat Dosen</h1><div class="sub">Teknologi Pangan · Kelas D</div></div>
+  <button type="button" class="who" id="whoBtn" hidden aria-label="Ubah nama dan NRP"><span class="av" id="whoAv"></span><span id="whoName"></span></button>
+ </div></header>
+ <main class="wrap pad">
+  <section class="setup" id="setup" hidden aria-labelledby="h-setup">
+   <h2 id="h-setup">Isi data diri dulu</h2>
+   <p>Dipakai untuk perkenalan di setiap pesan. Cukup sekali.</p>
+   <label for="s-nama">Nama</label><input id="s-nama" autocomplete="name" placeholder="Nama lengkap">
+   <label for="s-nrp">NRP</label>
+   <div class="nrp"><span>253020</span><input id="s-nrp" inputmode="numeric" maxlength="3" placeholder="___" aria-describedby="s-hint"></div>
+   <p class="hint" id="s-hint">Ketik 3 digit terakhir NRP kamu.</p>
+   <button type="button" class="pri" id="s-ok" style="width:100%;margin-top:14px">Simpan</button>
+  </section>
+
+  <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="cari" type="search" placeholder="Cari matkul atau dosen" aria-label="Cari matkul atau dosen"></div>
+  <div id="list"></div>
+  <button type="button" class="add" id="tambah"><svg class="i"><use href="#i-plus"/></svg>Tambah mata kuliah</button>
+
+  <details>
+   <summary>Cadangkan / pindahkan data</summary>
+   <p class="hint" style="margin-top:0">Data tersimpan di HP ini saja. Salin kode ini untuk disimpan, atau tempel kode untuk memulihkan.</p>
+   <textarea id="backup" rows="3" aria-label="Kode cadangan" style="margin-top:8px"></textarea>
+   <div class="row" style="margin-top:10px"><button type="button" class="sec" id="b-salin">Salin kode</button><button type="button" class="sec" id="b-pulih">Pulihkan</button></div>
+  </details>
+ </main>
+</div>
+
+<!-- LAYAR TULIS -->
+<div id="compose" hidden>
+ <header class="bar"><div class="wrap">
+  <button type="button" id="back" aria-label="Kembali ke daftar"><svg class="i"><use href="#i-back"/></svg></button>
+  <div class="grow"><h1 id="c-mk"></h1><div class="sub" id="c-ds"></div></div>
+  <button type="button" id="c-edit" aria-label="Ubah data dosen"><svg class="i"><use href="#i-edit"/></svg></button>
+ </div></header>
+ <main class="wrap pad">
+  <div class="lbl" id="l-tpl">Keperluan</div>
+  <div class="chips" id="tpl" role="group" aria-labelledby="l-tpl"></div>
+  <div class="fields" id="fields"></div>
+  <div class="lbl">Pratinjau — ketuk untuk mengedit</div>
+  <div class="chat"><div class="bubble"><textarea id="msg" aria-label="Isi pesan" rows="6"></textarea><div class="meta"><span id="now"></span></div></div></div>
+  <p class="note"><svg class="i"><use href="#i-clock"/></svg><span id="salamInfo"></span></p>
+  <div class="warnbox" id="jam" hidden><svg class="i"><use href="#i-alert"/></svg><span id="jamTxt"></span></div>
+ </main>
+ <div class="dock"><div class="wrap">
+  <button type="button" class="sec" id="salin" aria-label="Salin pesan"><svg class="i"><use href="#i-copy"/></svg>Salin</button>
+  <a id="kirim" class="btn pri" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-send"/></svg>Kirim lewat WhatsApp</a>
+ </div></div>
+</div>
+
+<dialog id="dlg"><form id="f" method="dialog">
+ <h2 id="f-title">Tambah mata kuliah</h2>
+ <label for="f-mk">Mata kuliah</label><input id="f-mk" placeholder="Statistika">
+ <label for="f-jd">Jadwal</label><input id="f-jd" placeholder="Selasa 13.00 · SB404">
+ <label for="f-nama">Nama dosen + gelar</label><input id="f-nama" placeholder="Boleh dikosongkan dulu">
+ <div class="row"><div><label for="f-sapa">Sapaan</label><select id="f-sapa"><option>Ibu</option><option>Bapak</option></select></div>
+ <div><label for="f-pgl">Panggilan</label><input id="f-pgl" placeholder="Siti"></div></div>
+ <label for="f-no">Nomor WhatsApp</label><input id="f-no" inputmode="tel" placeholder="0812xxxxxxx">
+ <div class="row" style="margin-top:20px"><button type="button" class="sec del" id="f-hapus" hidden>Hapus</button><button type="button" class="sec" id="f-batal">Batal</button><button type="submit" class="pri">Simpan</button></div>
+</form></dialog>
+
+<dialog id="pdlg"><form id="pf" method="dialog">
+ <h2>Data diri</h2>
+ <label for="p-nama">Nama</label><input id="p-nama" autocomplete="name">
+ <label for="p-nrp">NRP</label><div class="nrp"><span>253020</span><input id="p-nrp" inputmode="numeric" maxlength="3" placeholder="___"></div>
+ <p class="hint">Ketik 3 digit terakhir NRP kamu.</p>
+ <div class="row" style="margin-top:20px"><button type="button" class="sec" id="p-batal">Batal</button><button type="submit" class="pri">Simpan</button></div>
+</form></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const NRP_AWAL='253020';
+const DATA=[
+ {id:'m1',mk:'Mikrobiologi Pangan',jd:'Senin 08.50 · Ruang UBT',nama:'Ir. Neneng Suliasih, M.P.',sapa:'Ibu',pgl:'Neneng',no:'0812-2160-9176'},
+ {id:'m2',mk:'Profesionalisme dan Kepemimpinan',jd:'Senin 10.40 · SB403 · kelas B',nama:'',sapa:'Bapak',pgl:'Andre',no:'0811-9934-440'},
+ {id:'m3',mk:'Biokimia',jd:'Senin 13.00 · SB404',nama:'Istiyati Inayah, S.Si., M.Si.',sapa:'Ibu',pgl:'Isti',no:'0815-7156-863'},
+ {id:'m4',mk:'Teknologi Pengemasan',jd:'Selasa 08.50 · SB109',nama:'Ir. Thomas Gozali, M.P.',sapa:'Bapak',pgl:'Thomas',no:'0812-2174-049'},
+ {id:'m5',mk:'Kimia Pangan I',jd:'Selasa 10.40 · SB405',nama:'Nabila Marthia, S.T.',sapa:'Ibu',pgl:'Nabila',no:'0878-2147-3573'},
+ {id:'m6',mk:'Statistika',jd:'Selasa 13.00 · SB404',nama:'Shalli Nurhawa, S.T., M.T.',sapa:'Ibu',pgl:'Shalli',no:'0811-2224-223'},
+ {id:'m7',mk:'Ilmu Budaya Sunda',jd:'Rabu 08.50 · SB404',nama:'',sapa:'Bapak',pgl:'Rosikin',no:'+62 819-0315-4089'},
+ {id:'m8',mk:'Kimia Analitik',jd:'Rabu 10.40 · SB308',nama:'Rini Triani, S.Si., M.Sc., Ph.D.',sapa:'Ibu',pgl:'Rini',no:'0878-2212-5553'},
+ {id:'m9',mk:'Keamanan Pangan',jd:'Rabu 13.00 · SB404',nama:'Ir. Syarif Assalam, M.T.',sapa:'Bapak',pgl:'Syarif',no:'0812-2042-2918'}
+];
+let kontak=load('wd-kontak2',DATA);
+kontak.forEach(k=>{const d=DATA.find(x=>x.id===k.id);if(d&&!String(k.no||'').replace(/\D/g,'')&&d.no){k.no=d.no;k.nama=k.nama||d.nama;k.pgl=d.pgl;k.sapa=d.sapa}});
+let prof=load('wd-prof2',{nama:'',nrp:''});
+let pilih=load('wd-pilih',null);
+let tplId=load('wd-tpl','tugas');
+let vals=load('wd-vals',{});
+
+const TPL=[
+ {id:'tugas',label:'Tanya tugas',f:[['hal','Yang mau ditanyakan']],
+  b:v=>`Izin bertanya, ${v.s}, terkait tugas ${v.mk}: ${v.hal||'…'}\n\nMohon arahannya.`},
+ {id:'izin',label:'Izin tidak hadir',f:[['tgl','Hari/tanggal'],['alasan','Alasan']],
+  b:v=>`Izin, ${v.s}, saya tidak bisa mengikuti perkuliahan ${v.mk} hari ${v.tgl||'…'} karena ${v.alasan||'…'}. Mohon maaf sebelumnya.`},
+ {id:'jadwal',label:'Konfirmasi jadwal',f:[['acara','Kegiatan (kuliah/kuis/UTS)'],['tgl','Hari/tanggal']],
+  b:v=>`Izin bertanya, ${v.s}, apakah ${v.acara||'perkuliahan'} ${v.mk} hari ${v.tgl||'…'} tetap berjalan sesuai jadwal?`},
+ {id:'kirim',label:'Kirim tugas',f:[['tugas','Nama tugas']],
+  b:v=>`Berikut saya kirimkan ${v.tugas||'tugas'} mata kuliah ${v.mk}. Mohon maaf apabila masih ada kekurangan.`},
+ {id:'bebas',label:'Tulis sendiri',f:[['isi','Isi pesan']],b:v=>v.isi||''}
+];
+if(!TPL.some(t=>t.id===tplId))tplId='tugas';
+const HARI=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+
+const salam=()=>{const h=new Date().getHours();return h<11?'pagi':h<15?'siang':h<18?'sore':'malam'};
+const waNo=n=>{let d=String(n||'').replace(/\D/g,'');if(d.startsWith('0'))d='62'+d.slice(1);else if(d.startsWith('8'))d='62'+d;return d.length>=10?d:''};
+const inisial=n=>String(n||'').split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+const dosenOf=k=>k.nama||(k.pgl?`${k.sapa} ${k.pgl}`:'');
+const nrpFull=()=>/^\d{3}$/.test(prof.nrp||'')?NRP_AWAL+prof.nrp:'';
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+function persist(){save('wd-kontak2',kontak);save('wd-pilih',pilih);save('wd-tpl',tplId);save('wd-vals',vals);save('wd-prof2',prof);try{$('backup').value=btoa(unescape(encodeURIComponent(JSON.stringify({kontak,prof}))))}catch(e){}}
+
+function renderProfile(){
+  const ok=prof.nama&&nrpFull();
+  $('setup').hidden=!!ok;$('whoBtn').hidden=!ok;
+  if(ok){$('whoAv').textContent=inisial(prof.nama);$('whoName').textContent=prof.nama.split(' ')[0]}
+}
+
+function renderList(){
+  const q=$('cari').value.trim().toLowerCase();
+  const xs=kontak.filter(k=>[k.mk,k.nama,k.pgl,k.jd].join(' ').toLowerCase().includes(q));
+  const g={};
+  xs.forEach(k=>{const d=HARI.find(h=>(k.jd||'').startsWith(h))||'Lainnya';(g[d]=g[d]||[]).push(k)});
+  const order=[...HARI,'Lainnya'].filter(d=>g[d]);
+  $('list').innerHTML=order.length?order.map(d=>`<div class="day">${d}</div><div class="group">${g[d].map(k=>{
+    const m=(k.jd||'').match(/(\d{1,2})[.:](\d{2})/);const ruang=(k.jd||'').split('·')[1]||'';
+    const ds=dosenOf(k);const st=!ds?'Dosen belum diisi':!waNo(k.no)?`${ds} · nomor belum ada`:ds;
+    return `<button type="button" class="item" data-id="${esc(k.id)}">
+      <span class="time">${m?esc(m[1].padStart(2,'0')+'.'+m[2]):'–'}<small>${esc(ruang.trim().replace(/^Ruang\s*/,''))}</small></span>
+      <span class="info"><span class="mk">${esc(k.mk)}</span><span class="ds${ds&&waNo(k.no)?'':' miss'}" style="display:block">${esc(st)}</span></span>
+      <svg class="i"><use href="#i-next"/></svg></button>`}).join('')}</div>`).join('')
+    :`<p class="hint" style="text-align:center;padding:30px 0">${kontak.length?'Tidak ada yang cocok.':'Belum ada mata kuliah.'}</p>`;
+}
+
+function renderTpl(){
+  $('tpl').innerHTML=TPL.map(t=>`<button type="button" data-t="${t.id}" aria-pressed="${t.id===tplId}">${t.label}</button>`).join('');
+  const t=TPL.find(x=>x.id===tplId);
+  $('fields').innerHTML=t.f.map(([k,l])=>k==='isi'?`<label for="v-${k}">${l}</label><textarea id="v-${k}" data-v="${k}" rows="3"></textarea>`:`<label for="v-${k}">${l}</label><input id="v-${k}" data-v="${k}">`).join('');
+  t.f.forEach(([k])=>{$('v-'+k).value=vals[k]||''});
+  build();
+}
+
+function build(){
+  const k=kontak.find(x=>x.id===pilih);if(!k)return;
+  const t=TPL.find(x=>x.id===tplId);
+  const S=k.sapa, s=k.sapa==='Ibu'?'Bu':'Pak';
+  const dosen=k.nama||k.pgl||'';
+  const nrp=nrpFull();
+  const head=`Assalamu'alaikum, selamat ${salam()} ${S}${dosen?' '+dosen:''}${/\.$/.test(dosen)?'':'.'} Mohon maaf mengganggu waktunya, ${s}.`;
+  const intro=`Saya ${prof.nama||'…'}${nrp?` (NRP ${nrp})`:''} dari Teknologi Pangan kelas D.`;
+  const body=t.b({...vals,s,mk:k.mk});
+  $('msg').value=[head+'\n'+intro,body,`Terima kasih atas waktu dan perhatiannya, ${s}.`].filter(Boolean).join('\n\n');
+  update();
+}
+
+function grow(){const m=$('msg');m.style.height='auto';m.style.height=m.scrollHeight+'px'}
+function update(){
+  const k=kontak.find(x=>x.id===pilih);if(!k)return;
+  const n=waNo(k.no);
+  $('kirim').href=n?`https://wa.me/${n}?text=${encodeURIComponent($('msg').value)}`:'#';
+  $('kirim').setAttribute('aria-disabled',!n);
+  const d=new Date();$('now').textContent=String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0');
+  $('salamInfo').textContent=`Salam "selamat ${salam()}" ikut jam HP. Pagi s.d. 10.59, siang 11.00–14.59, sore 15.00–17.59, malam setelahnya.`;
+  const h=d.getHours();let w='';
+  if(!n)w='Nomor WhatsApp dosen ini belum diisi. Ketuk ikon pensil di atas untuk menambahkan.';
+  else if(h>=21||h<7)w='Sudah di luar jam wajar menghubungi dosen. Pertimbangkan kirim besok pagi.';
+  else if(d.getDay()===0)w='Hari ini Minggu. Kalau tidak mendesak, kirim di hari kerja.';
+  $('jam').hidden=!w;$('jamTxt').textContent=w;
+  grow();
+}
+
+function show(){
+  const onC=location.hash==='#tulis'&&kontak.some(x=>x.id===pilih);
+  $('home').hidden=onC;$('compose').hidden=!onC;
+  if(onC){const k=kontak.find(x=>x.id===pilih);$('c-mk').textContent=k.mk;$('c-ds').textContent=dosenOf(k)||'Dosen belum diisi';renderTpl()}
+  else renderList();
+  scrollTo(0,0);
+}
+
+function openDlg(id){
+  const k=kontak.find(x=>x.id===id);
+  $('f').dataset.id=id||'';$('f-title').textContent=k?'Ubah data':'Tambah mata kuliah';
+  $('f-mk').value=k?k.mk:'';$('f-jd').value=k?k.jd||'':'';$('f-nama').value=k?k.nama:'';$('f-sapa').value=k?k.sapa:'Ibu';$('f-pgl').value=k?k.pgl:'';$('f-no').value=k?k.no:'';
+  $('f-hapus').hidden=!k;
+  try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}
+}
+const closeD=d=>{try{d.close()}catch(e){d.removeAttribute('open')}};
+const digits=el=>{el.value=el.value.replace(/\D/g,'').slice(0,3)};
+
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;pilih=b.dataset.id;persist();location.hash='tulis'});
+$('back').addEventListener('click',()=>{history.length>1&&location.hash==='#tulis'?history.back():(location.hash='')});
+window.addEventListener('hashchange',show);
+$('cari').addEventListener('input',renderList);
+$('tambah').addEventListener('click',()=>openDlg(null));
+$('c-edit').addEventListener('click',()=>openDlg(pilih));
+$('f-batal').addEventListener('click',()=>closeD($('dlg')));
+$('f-hapus').addEventListener('click',()=>{const id=$('f').dataset.id;const k=kontak.find(x=>x.id===id);kontak=kontak.filter(x=>x.id!==id);if(pilih===id){pilih=null;location.hash=''}persist();closeD($('dlg'));show();toast(`${k?k.mk:'Data'} dihapus`)});
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const id=$('f').dataset.id||('k'+Date.now());
+  const d={id,mk:$('f-mk').value.trim(),jd:$('f-jd').value.trim(),nama:$('f-nama').value.trim(),sapa:$('f-sapa').value,pgl:$('f-pgl').value.trim(),no:$('f-no').value.trim()};
+  if(!d.mk){toast('Nama mata kuliah wajib diisi');$('f-mk').focus();return}
+  if(d.no&&!waNo(d.no)){toast('Nomor WhatsApp belum valid');$('f-no').focus();return}
+  const i=kontak.findIndex(x=>x.id===id);if(i>=0)kontak[i]=d;else kontak.push(d);
+  persist();closeD($('dlg'));show();toast('Tersimpan');
+});
+$('s-nrp').addEventListener('input',e=>digits(e.target));$('p-nrp').addEventListener('input',e=>digits(e.target));
+$('s-ok').addEventListener('click',()=>{
+  const n=$('s-nama').value.trim(),r=$('s-nrp').value;
+  if(!n){toast('Isi nama dulu');$('s-nama').focus();return}
+  if(r.length!==3){toast('NRP harus 3 digit terakhir');$('s-nrp').focus();return}
+  prof={nama:n,nrp:r};persist();renderProfile();toast('Data diri tersimpan');
+});
+$('whoBtn').addEventListener('click',()=>{$('p-nama').value=prof.nama;$('p-nrp').value=prof.nrp;try{$('pdlg').showModal()}catch(e){$('pdlg').setAttribute('open','')}});
+$('p-batal').addEventListener('click',()=>closeD($('pdlg')));
+$('pf').addEventListener('submit',e=>{e.preventDefault();const n=$('p-nama').value.trim(),r=$('p-nrp').value;if(!n||r.length!==3){toast('Isi nama dan 3 digit NRP');return}prof={nama:n,nrp:r};persist();renderProfile();closeD($('pdlg'));toast('Data diri tersimpan')});
+$('tpl').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tplId=b.dataset.t;persist();renderTpl()});
+$('fields').addEventListener('input',e=>{const k=e.target.dataset.v;if(!k)return;vals[k]=e.target.value;persist();build()});
+$('msg').addEventListener('input',update);
+$('kirim').addEventListener('click',e=>{if($('kirim').getAttribute('aria-disabled')==='true'){e.preventDefault();toast('Nomor WhatsApp belum diisi')}});
+$('salin').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('msg').value);toast('Pesan disalin')}catch(e){$('msg').select();toast('Tekan lama lalu salin')}});
+$('b-salin').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('backup').value);toast('Kode disalin')}catch(e){$('backup').select();toast('Tekan lama lalu salin')}});
+$('b-pulih').addEventListener('click',()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('backup').value.trim()))));if(!Array.isArray(d.kontak))throw 0;
+  kontak=d.kontak.map(k=>({id:String(k.id||'k'+Math.random()),mk:String(k.mk||''),jd:String(k.jd||''),nama:String(k.nama||''),sapa:k.sapa==='Bapak'?'Bapak':'Ibu',pgl:String(k.pgl||''),no:String(k.no||'')}));
+  if(d.prof)prof={nama:String(d.prof.nama||''),nrp:String(d.prof.nrp||'').replace(/\D/g,'').slice(0,3)};persist();renderProfile();show();toast('Data dipulihkan')}catch(e){toast('Kode tidak valid')}});
+
+renderProfile();persist();show();
+setInterval(()=>{if(!$('compose').hidden)update()},60000);
+}
+</script>
+</body>
+</html>
