@@ -231,8 +231,10 @@ const DATA=[
  {id:'m8',mk:'Kimia Analitik',jd:'Rabu 10.40 · SB308',nama:'Rini Triani, S.Si., M.Sc., Ph.D.',sapa:'Ibu',pgl:'Rini',no:'0878-2212-5553'},
  {id:'m9',mk:'Keamanan Pangan',jd:'Rabu 13.00 · SB404',nama:'Ir. Syarif Assalam, M.T.',sapa:'Bapak',pgl:'Syarif',no:'0812-2042-2918'}
 ];
-let kontak=load('wd-kontak2',DATA);
-kontak.forEach(k=>{const d=DATA.find(x=>x.id===k.id);if(d&&!String(k.no||'').replace(/\D/g,'')&&d.no){k.no=d.no;k.nama=k.nama||d.nama;k.pgl=d.pgl;k.sapa=d.sapa}});
+// Data bawaan (DATA) selalu dipakai, kecuali yang diubah/dihapus/ditambah sendiri di HP ini.
+const _st=load('wd-kontak2',[]),_by=Object.fromEntries(_st.map(k=>[k.id,k]));
+let hapus=load('wd-hapus',[]);
+let kontak=[...DATA.filter(d=>!hapus.includes(d.id)).map(d=>_by[d.id]&&_by[d.id].edited?_by[d.id]:d),..._st.filter(k=>!DATA.some(d=>d.id===k.id)&&k.edited)];
 let prof=load('wd-prof2',{nama:'',nrp:''});
 let pilih=load('wd-pilih',null);
 let tplId=load('wd-tpl','tugas');
@@ -258,7 +260,7 @@ const inisial=n=>String(n||'').split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice
 const dosenOf=k=>k.nama||(k.pgl?`${k.sapa} ${k.pgl}`:'');
 const nrpFull=()=>/^\d{3}$/.test(prof.nrp||'')?NRP_AWAL+prof.nrp:'';
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
-function persist(){save('wd-kontak2',kontak);save('wd-pilih',pilih);save('wd-tpl',tplId);save('wd-vals',vals);save('wd-prof2',prof);try{$('backup').value=btoa(unescape(encodeURIComponent(JSON.stringify({kontak,prof}))))}catch(e){}}
+function persist(){save('wd-kontak2',kontak);save('wd-hapus',hapus);save('wd-pilih',pilih);save('wd-tpl',tplId);save('wd-vals',vals);save('wd-prof2',prof);try{$('backup').value=btoa(unescape(encodeURIComponent(JSON.stringify({kontak,prof}))))}catch(e){}}
 
 function renderProfile(){
   const ok=prof.nama&&nrpFull();
@@ -344,11 +346,11 @@ $('cari').addEventListener('input',renderList);
 $('tambah').addEventListener('click',()=>openDlg(null));
 $('c-edit').addEventListener('click',()=>openDlg(pilih));
 $('f-batal').addEventListener('click',()=>closeD($('dlg')));
-$('f-hapus').addEventListener('click',()=>{const id=$('f').dataset.id;const k=kontak.find(x=>x.id===id);kontak=kontak.filter(x=>x.id!==id);if(pilih===id){pilih=null;location.hash=''}persist();closeD($('dlg'));show();toast(`${k?k.mk:'Data'} dihapus`)});
+$('f-hapus').addEventListener('click',()=>{const id=$('f').dataset.id;const k=kontak.find(x=>x.id===id);if(DATA.some(x=>x.id===id))hapus.push(id);kontak=kontak.filter(x=>x.id!==id);if(pilih===id){pilih=null;location.hash=''}persist();closeD($('dlg'));show();toast(`${k?k.mk:'Data'} dihapus`)});
 $('f').addEventListener('submit',e=>{
   e.preventDefault();
   const id=$('f').dataset.id||('k'+Date.now());
-  const d={id,mk:$('f-mk').value.trim(),jd:$('f-jd').value.trim(),nama:$('f-nama').value.trim(),sapa:$('f-sapa').value,pgl:$('f-pgl').value.trim(),no:$('f-no').value.trim()};
+  const d={id,mk:$('f-mk').value.trim(),jd:$('f-jd').value.trim(),nama:$('f-nama').value.trim(),sapa:$('f-sapa').value,pgl:$('f-pgl').value.trim(),no:$('f-no').value.trim(),edited:true};
   if(!d.mk){toast('Nama mata kuliah wajib diisi');$('f-mk').focus();return}
   if(d.no&&!waNo(d.no)){toast('Nomor WhatsApp belum valid');$('f-no').focus();return}
   const i=kontak.findIndex(x=>x.id===id);if(i>=0)kontak[i]=d;else kontak.push(d);
@@ -371,7 +373,7 @@ $('kirim').addEventListener('click',e=>{if($('kirim').getAttribute('aria-disable
 $('salin').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('msg').value);toast('Pesan disalin')}catch(e){$('msg').select();toast('Tekan lama lalu salin')}});
 $('b-salin').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('backup').value);toast('Kode disalin')}catch(e){$('backup').select();toast('Tekan lama lalu salin')}});
 $('b-pulih').addEventListener('click',()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('backup').value.trim()))));if(!Array.isArray(d.kontak))throw 0;
-  kontak=d.kontak.map(k=>({id:String(k.id||'k'+Math.random()),mk:String(k.mk||''),jd:String(k.jd||''),nama:String(k.nama||''),sapa:k.sapa==='Bapak'?'Bapak':'Ibu',pgl:String(k.pgl||''),no:String(k.no||'')}));
+  kontak=d.kontak.map(k=>({id:String(k.id||'k'+Math.random()),mk:String(k.mk||''),jd:String(k.jd||''),nama:String(k.nama||''),sapa:k.sapa==='Bapak'?'Bapak':'Ibu',pgl:String(k.pgl||''),no:String(k.no||''),edited:true}));hapus=DATA.map(d=>d.id).filter(id=>!kontak.some(k=>k.id===id));
   if(d.prof)prof={nama:String(d.prof.nama||''),nrp:String(d.prof.nrp||'').replace(/\D/g,'').slice(0,3)};persist();renderProfile();show();toast('Data dipulihkan')}catch(e){toast('Kode tidak valid')}});
 
 const openHelp=()=>{try{$('help').showModal()}catch(e){$('help').setAttribute('open','')}$('h-help').focus();$('help').scrollTop=0};
