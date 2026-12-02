@@ -98,6 +98,12 @@ dialog::backdrop{background:rgba(5,15,13,.55)}
 dialog form{padding:20px}
 dialog h2{margin:0;font-size:19px}
 .del{color:var(--danger)}
+.hp{padding:20px}.steps{list-style:none;counter-reset:s;margin:16px 0 0;padding:0;display:grid;gap:14px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;column-gap:12px}
+.steps li::before{content:counter(s);grid-row:span 2;width:32px;height:32px;border-radius:50%;background:var(--brand);color:var(--brandInk);display:grid;place-items:center;font-weight:700;font-size:15px}
+.steps b{font-size:15px;line-height:1.3}.steps span{font-size:14px;color:var(--mute);line-height:1.45}
+.tips{margin-top:18px;background:var(--brandSoft);border-radius:14px;padding:12px 14px;font-size:14px}
+.tips ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
 #toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:9}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -113,6 +119,7 @@ dialog h2{margin:0;font-size:19px}
  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></symbol>
  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/></symbol>
  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></symbol>
 </svg>
 
@@ -120,6 +127,7 @@ dialog h2{margin:0;font-size:19px}
 <div id="home">
  <header class="bar"><div class="wrap">
   <div class="grow"><h1>Chat Dosen</h1><div class="sub">Teknologi Pangan · Kelas D</div></div>
+  <button type="button" id="helpBtn" aria-label="Cara pakai"><svg class="i"><use href="#i-help"/></svg></button>
   <button type="button" class="who" id="whoBtn" hidden aria-label="Ubah nama dan NRP"><span class="av" id="whoAv"></span><span id="whoName"></span></button>
  </div></header>
  <main class="wrap pad">
@@ -186,6 +194,23 @@ dialog h2{margin:0;font-size:19px}
  <p class="hint">Ketik 3 digit terakhir NRP kamu.</p>
  <div class="row" style="margin-top:20px"><button type="button" class="sec" id="p-batal">Batal</button><button type="submit" class="pri">Simpan</button></div>
 </form></dialog>
+<dialog id="help" aria-labelledby="h-help"><div class="hp">
+ <h2 id="h-help" tabindex="-1" style="outline:none">Cara pakai Chat Dosen</h2>
+ <p class="hint" style="margin-top:4px">Empat langkah, kurang dari semenit.</p>
+ <ol class="steps">
+  <li><b>Isi nama dan NRP</b><span>Cukup sekali. Untuk NRP, ketik 3 digit terakhirnya saja, misalnya 125. Awalan 253020 sudah otomatis.</span></li>
+  <li><b>Pilih mata kuliah</b><span>Daftarnya urut per hari dan jam. Ketuk matkulnya, dosen dan nomornya sudah terisi.</span></li>
+  <li><b>Pilih keperluan, isi kolomnya</b><span>Tanya tugas, izin tidak hadir, konfirmasi jadwal, kirim tugas, atau tulis sendiri. Pesan langsung tersusun dengan salam dan perkenalan. Ketuk gelembung pesan kalau mau mengubah kalimatnya.</span></li>
+  <li><b>Ketuk Kirim lewat WhatsApp</b><span>WhatsApp terbuka di chat dosennya dengan pesan sudah terisi. Cek sekali lagi, lalu tekan kirim. Untuk kirim tugas, lampirkan file-nya di WhatsApp.</span></li>
+ </ol>
+ <div class="tips"><b>Perlu tahu</b>
+  <ul><li>"Selamat pagi/siang/sore/malam" menyesuaikan jam di HP kamu.</li>
+  <li>Kalau muncul peringatan jam, sebaiknya kirim besok pagi.</li>
+  <li>Nama, NRP, dan perubahan kontak tersimpan di HP kamu sendiri, tidak terlihat orang lain.</li>
+  <li>Nomor dosen kosong atau salah? Buka matkulnya, ketuk ikon pensil di kanan atas.</li></ul></div>
+ <button type="button" class="pri" id="helpOk" style="width:100%;margin-top:16px">Mengerti, mulai</button>
+ <p class="hint" style="text-align:center">Panduan ini bisa dibuka lagi lewat tombol tanda tanya di atas.</p>
+</div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -349,7 +374,12 @@ $('b-pulih').addEventListener('click',()=>{try{const d=JSON.parse(decodeURICompo
   kontak=d.kontak.map(k=>({id:String(k.id||'k'+Math.random()),mk:String(k.mk||''),jd:String(k.jd||''),nama:String(k.nama||''),sapa:k.sapa==='Bapak'?'Bapak':'Ibu',pgl:String(k.pgl||''),no:String(k.no||'')}));
   if(d.prof)prof={nama:String(d.prof.nama||''),nrp:String(d.prof.nrp||'').replace(/\D/g,'').slice(0,3)};persist();renderProfile();show();toast('Data dipulihkan')}catch(e){toast('Kode tidak valid')}});
 
+const openHelp=()=>{try{$('help').showModal()}catch(e){$('help').setAttribute('open','')}$('h-help').focus();$('help').scrollTop=0};
+$('helpBtn').addEventListener('click',openHelp);
+$('helpOk').addEventListener('click',()=>{save('wd-tour',1);closeD($('help'))});
+$('help').addEventListener('close',()=>save('wd-tour',1));
 renderProfile();persist();show();
+if(!load('wd-tour',0))openHelp();
 setInterval(()=>{if(!$('compose').hidden)update()},60000);
 }
 </script>
