@@ -1,6 +1,6 @@
 // Chat Dosen: bisa dibuka tanpa sinyal. Halaman selalu coba ambil versi terbaru dulu,
 // jadi perubahan data dosen tetap sampai ke semua pengguna.
-const CACHE = 'chat-dosen-v2';
+const CACHE = 'chat-dosen-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
