@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f1">
+<meta name="description" content="Kontak dosen dan template chat WhatsApp untuk Teknologi Pangan kelas D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chat Dosen">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Chat Dosen · TPD</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Jadwal kuliah + kontak dosen kelas D. Huruf sistem (San Francisco di iPhone) supaya terasa seperti aplikasi HP
+   dan cepat dibuka. Warna ditulis biasa + @media dark, bukan light-dark(), supaya jalan di iPhone lama. */
+:root{color-scheme:light dark;
+ --bg:#f6f5f1;--surface:#ffffff;--ink:#1b1f24;--mute:#626a73;--line:#e6e3dc;--soft:#efede7;
+ --accent:#0b5c55;--accentInk:#ffffff;--accentSoft:#e0efec;
+ --wa:#167c43;--waInk:#ffffff;--waSoft:#e2f3e8;
+ --bubble:#dcf3e2;--chat:#ece8df;
+ --warn:#8a4a00;--warnSoft:#fdf1df;--danger:#b42318;
+ --shadow:0 1px 2px rgba(20,24,30,.06),0 1px 1px rgba(20,24,30,.04)}
+@media(prefers-color-scheme:dark){:root{
+ --bg:#111314;--surface:#1b1e20;--ink:#eceff1;--mute:#9aa3ab;--line:#2a2e31;--soft:#23272a;
+ --accent:#5cc4b6;--accentInk:#06201d;--accentSoft:#16302c;
+ --wa:#4cc985;--waInk:#062514;--waSoft:#16301f;
+ --bubble:#1d3a28;--chat:#151718;
+ --warn:#ffc27a;--warnSoft:#33260f;--danger:#ff8a80;--shadow:none}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button,.btn{font:inherit;font-weight:600;font-size:16px;min-height:44px;border-radius:12px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;text-decoration:none;color:var(--ink);background:transparent;touch-action:manipulation}
+button:active,.btn:active{opacity:.75}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px;-webkit-appearance:none;appearance:none}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentSoft)}
+input.need{border-color:var(--warn);box-shadow:0 0 0 3px var(--warnSoft)}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+label .opt{font-weight:400;color:var(--mute)}
+.wrap{max-width:640px;margin:0 auto}
+[hidden]{display:none!important}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+
+/* ---------- jadwal ---------- */
+.top{padding:calc(14px + env(safe-area-inset-top)) 16px 0}
+.top .row1{display:flex;align-items:flex-start;gap:8px}
+.top h1{margin:0;font-size:32px;line-height:1.1;letter-spacing:-.02em;font-weight:800}
+.top .sub{color:var(--mute);font-size:14px;margin-top:4px}
+.top .grow{flex:1}
+.round{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:var(--surface);box-shadow:var(--shadow);color:var(--mute)}
+.me{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 4px;border-radius:99px;background:var(--surface);box-shadow:var(--shadow);font-size:14px}
+.me .av{width:32px;height:32px;font-size:12px;background:var(--accentSoft);color:var(--accent)}
+.next{margin:16px 16px 0;background:var(--accent);color:var(--accentInk);border-radius:18px;padding:16px;display:flex;gap:12px;align-items:center}
+.next .k{flex:1}
+.next small{display:block;font-size:13px;opacity:.85;font-weight:600}
+.next b{display:block;font-size:19px;line-height:1.25;margin-top:2px}
+.next span{display:block;font-size:14px;opacity:.85;margin-top:2px}
+.next button{background:var(--accentInk);color:var(--accent);min-height:44px;padding:0 14px;font-size:15px;flex:none}
+.searchbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 4px}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:13px;color:var(--mute)}
+.search input{padding-left:40px;border-color:transparent;background:var(--soft);min-height:44px}
+.listwrap{padding:0 16px 40px}
+.day{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--mute);padding:16px 4px 6px;letter-spacing:.02em}
+.day .today{background:var(--accent);color:var(--accentInk);border-radius:99px;padding:1px 8px;font-size:12px;letter-spacing:0}
+.group{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.item{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px;min-height:68px}
+.item+.item{border-top:1px solid var(--line)}
+.open{flex:1;display:flex;align-items:center;gap:12px;text-align:left;font-weight:400;padding:0;border-radius:10px;min-height:52px;justify-content:flex-start}
+.time{flex:none;width:50px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.2}
+.time small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.info{flex:1}
+.mk{display:block;font-weight:600;font-size:16px;line-height:1.3}
+.ds{display:block;font-size:14px;color:var(--mute);margin-top:2px;line-height:1.3}
+.ds.miss{color:var(--warn);font-weight:600}
+.wa{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--waSoft);color:var(--wa)}
+.wa svg{width:22px;height:22px}
+.empty{text-align:center;color:var(--mute);padding:36px 8px}
+.foot{margin-top:26px;display:grid;gap:8px}
+.foot>button{justify-content:flex-start;background:var(--surface);box-shadow:var(--shadow);color:var(--accent)}
+.foot details{background:var(--surface);box-shadow:var(--shadow);border-radius:12px;padding:0 16px}
+.foot summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--accent);cursor:pointer;list-style:none}
+.foot summary::-webkit-details-marker{display:none}
+.foot details[open]{padding-bottom:14px}
+.foot p{font-size:13px;color:var(--mute);margin:8px 0 0}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}
+
+/* ---------- lembar ---------- */
+.veil{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:rgba(10,14,20,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:520px;background:var(--bg);border-radius:20px 20px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet h2{margin:2px 0 0;font-size:19px}
+.btns{display:flex;gap:10px;margin-top:20px}.btns>*{flex:1}
+.pri{background:var(--accent);color:var(--accentInk)}
+.sec{background:var(--surface);box-shadow:var(--shadow)}
+.del{color:var(--danger)}
+.sapa{display:flex;gap:6px}
+.sapa button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--surface);font-size:15px}
+.sapa button[aria-pressed=true]{background:var(--accent);color:var(--accentInk);border-color:var(--accent)}
+.two{display:flex;gap:10px}.two>div{flex:1}
+.steps{list-style:none;counter-reset:s;margin:14px 0 0;padding:0;display:grid;gap:14px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;column-gap:12px}
+.steps li::before{content:counter(s);grid-row:span 2;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accentInk);display:grid;place-items:center;font-weight:700;font-size:14px}
+.steps b{font-size:15px;line-height:1.3}.steps span{font-size:14px;color:var(--mute);line-height:1.45}
+.tips{margin-top:16px;background:var(--surface);border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:var(--shadow)}
+.tips ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
+
+/* ---------- tulis pesan ---------- */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar .wrap{display:flex;align-items:center;gap:6px;padding:6px 8px;min-height:56px}
+.bar .t{flex:1;text-align:center}
+.bar .t b{display:block;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{color:var(--accent);padding:0 8px;font-weight:600;gap:2px}
+.bar .side{width:84px;display:flex}.bar .side:last-child{justify-content:flex-end}
+.pad{padding:12px 16px 130px}
+.card{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:2px 14px 14px;margin-top:12px}
+.card.prof{border:1px solid var(--warn);box-shadow:none}
+.card.prof h3{margin:14px 0 0;font-size:15px}
+.card.prof p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.nrp{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.nrp:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentSoft)}
+.nrp span{padding-left:12px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.nrp input{border:0;box-shadow:none!important;padding-left:1px;font-weight:700;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);margin:20px 2px 8px;letter-spacing:.02em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:38px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:14px;padding:0 14px}
+.chips button[aria-pressed=true]{background:var(--accent);color:var(--accentInk);border-color:var(--accent)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick button{min-height:34px;font-size:13px;border-radius:99px;padding:0 12px;background:var(--accentSoft);color:var(--accent)}
+.check{display:flex;align-items:center;gap:10px;font-weight:400;font-size:14px;margin:16px 0 0;cursor:pointer}
+.check input{width:22px;height:22px;min-height:0;padding:0;flex:none;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--accent)}
+.chatbg{padding:16px 12px;border-radius:14px;background:var(--chat)}
+.bubble{margin-left:auto;width:92%;background:var(--bubble);border-radius:14px 4px 14px 14px;padding:10px 12px 6px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.gw{display:grid}
+.gw::after{content:attr(data-v) " ";white-space:pre-wrap;visibility:hidden}
+.gw>textarea,.gw::after{grid-area:1/1/2/2;font:inherit;font-size:16px;line-height:1.5;padding:0;border:0;overflow-wrap:break-word;word-wrap:break-word}
+.gw>textarea{background:transparent;min-height:0;resize:none;overflow:hidden;box-shadow:none!important;border-radius:0}
+.meta{text-align:right;font-size:11px;color:var(--mute);margin-top:2px}
+.note{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mute);margin:10px 2px 0}
+.note svg{width:16px;height:16px;margin-top:2px}
+.link{color:var(--accent);padding:0;min-height:0;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+.warnbox{display:flex;gap:10px;align-items:flex-start;background:var(--warnSoft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.dock .wrap{display:flex;gap:10px}
+.dock .copy{flex:none;min-height:50px;background:var(--surface);box-shadow:var(--shadow)}
+.go{background:var(--wa);color:var(--waInk)}
+.dock .go{flex:1;min-height:50px}
+.dock .go[aria-disabled=true]{opacity:.45}
+
+#toast{position:fixed;left:50%;bottom:100px;transform:translate(-50%,8px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:40;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></symbol>
+ <symbol id="i-wa" viewBox="0 0 24 24"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-4.3-1.2z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a4.5 4.5 0 01-2.7-2.7l.8-1-1-2z" stroke-width="1.6"/></symbol>
+ <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></symbol>
+ <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></symbol>
+ <symbol id="i-clip" viewBox="0 0 24 24"><path d="M21.4 11.1l-9.2 9.2a6 6 0 01-8.5-8.5l9.2-9.2a4 4 0 015.7 5.7l-9.2 9.2a2 2 0 01-2.8-2.8l8.5-8.5"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></symbol>
+</svg>
+
+<!-- JADWAL -->
+<div id="home">
+ <header class="top wrap">
+  <div class="row1">
+   <div class="grow"><h1>Chat Dosen</h1><div class="sub">Teknologi Pangan · Kelas D</div></div>
+   <button type="button" class="round" id="helpBtn" aria-label="Cara pakai"><svg class="i"><use href="#i-help"/></svg></button>
+   <button type="button" class="me" id="meBtn" hidden aria-label="Ubah nama dan NRP"><span class="av" id="meAv"></span><span id="meNm"></span></button>
+  </div>
+ </header>
+ <div class="wrap"><section class="next" id="next" hidden aria-label="Kuliah berikutnya">
+  <div class="k"><small id="nx-when"></small><b id="nx-mk"></b><span id="nx-ds"></span></div>
+  <button type="button" id="nx-go">Tulis pesan</button>
+ </section></div>
+ <div class="searchbar"><div class="wrap">
+  <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="cari" type="search" placeholder="Cari matkul atau dosen" aria-label="Cari matkul atau dosen" autocomplete="off"></div>
+ </div></div>
+ <main class="listwrap wrap">
+  <div id="list"></div>
+  <div class="foot">
+   <button type="button" id="tambah"><svg class="i"><use href="#i-plus"/></svg>Tambah mata kuliah</button>
+   <details>
+    <summary><svg class="i"><use href="#i-save"/></svg>Cadangkan atau pindah HP</summary>
+    <p style="margin-top:0">Salin kode ini dan simpan, misalnya kirim ke chat sendiri. Di HP baru, tempel kodenya lalu ketuk Pulihkan.</p>
+    <textarea id="backup" rows="3" aria-label="Kode cadangan" style="margin-top:8px"></textarea>
+    <div class="row"><button type="button" class="sec" id="b-salin">Salin kode</button><button type="button" class="sec" id="b-pulih">Pulihkan</button></div>
+   </details>
+   <button type="button" id="reset" hidden><svg class="i"><use href="#i-undo"/></svg>Kembalikan daftar dosen bawaan</button>
+  </div>
+ </main>
+</div>
+
+<!-- TULIS PESAN -->
+<div id="compose" hidden>
+ <header class="bar"><div class="wrap">
+  <div class="side"><button type="button" id="back"><svg class="i"><use href="#i-back"/></svg>Jadwal</button></div>
+  <div class="t"><b id="c-mk"></b><span id="c-ds"></span></div>
+  <div class="side"><button type="button" id="c-edit" aria-label="Ubah data dosen"><svg class="i"><use href="#i-pen"/></svg></button></div>
+ </div></header>
+ <main class="wrap pad">
+  <section class="card prof" id="profCard" hidden aria-labelledby="h-prof">
+   <h3 id="h-prof">Kenalkan dirimu dulu</h3>
+   <p>Cukup sekali, dipakai di setiap pesan.</p>
+   <label for="p-nama">Nama lengkap</label><input id="p-nama" autocomplete="name" autocapitalize="words" placeholder="Nama sesuai data kampus">
+   <label for="p-nrp">NRP</label><div class="nrp"><span>253020</span><input id="p-nrp" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="___"></div>
+   <p class="hint">Ketik 3 digit terakhir NRP. Awalan 253020 sudah otomatis.</p>
+  </section>
+
+  <div class="lbl" id="l-tpl">Mau menghubungi untuk apa?</div>
+  <div class="chips" id="tpl" role="group" aria-labelledby="l-tpl"></div>
+  <div class="card" id="fields"></div>
+
+  <div class="lbl">Pesan yang akan terkirim · ketuk untuk mengubah</div>
+  <div class="chatbg"><div class="bubble"><div class="gw" id="gw"><textarea id="msg" aria-label="Isi pesan" rows="1"></textarea></div><div class="meta" id="now"></div></div></div>
+  <p class="note" id="manual" hidden><svg class="i"><use href="#i-pen"/></svg><span>Pesan sudah kamu ubah sendiri, jadi isian di atas tidak lagi mengubahnya. <button type="button" class="link" id="ulang">Susun ulang dari isian</button></span></p>
+  <p class="note" id="lampir" hidden><svg class="i"><use href="#i-clip"/></svg><span>Setelah WhatsApp terbuka, lampirkan file tugasnya dulu sebelum menekan kirim.</span></p>
+  <div class="warnbox" id="kurang" hidden><svg class="i"><use href="#i-alert"/></svg><span id="kurangTxt"></span></div>
+  <div class="warnbox" id="jam" hidden><svg class="i"><use href="#i-alert"/></svg><span id="jamTxt"></span></div>
+ </main>
+ <div class="dock"><div class="wrap">
+  <button type="button" class="copy" id="salin" aria-label="Salin pesan"><svg class="i"><use href="#i-copy"/></svg>Salin</button>
+  <a id="kirim" class="btn go" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-wa"/></svg>Kirim lewat WhatsApp</a>
+ </div></div>
+</div>
+
+<!-- FORM MATKUL -->
+<div class="veil" id="formV" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="f-title">
+ <div class="grab"></div>
+ <form id="f">
+  <h2 id="f-title" tabindex="-1">Tambah mata kuliah</h2>
+  <label for="f-mk">Mata kuliah</label><input id="f-mk" placeholder="Statistika">
+  <label for="f-jd">Jadwal</label><input id="f-jd" placeholder="Selasa 13.00 · SB404">
+  <p class="hint">Tulis hari dan jam di depan supaya masuk ke urutan hari.</p>
+  <label for="f-nama">Nama dosen + gelar <span class="opt">(boleh kosong)</span></label><input id="f-nama" placeholder="Ir. Nama Dosen, M.P.">
+  <label id="l-sapa">Sapaan</label>
+  <div class="sapa" role="group" aria-labelledby="l-sapa"><button type="button" data-s="Ibu">Ibu</button><button type="button" data-s="Bapak">Bapak</button></div>
+  <div class="two"><div><label for="f-pgl">Panggilan</label><input id="f-pgl" placeholder="Siti"></div><div><label for="f-no">Nomor WhatsApp</label><input id="f-no" inputmode="tel" placeholder="0812xxxxxxx"></div></div>
+  <div class="btns"><button type="button" class="sec del" id="f-hapus" hidden>Hapus</button><button type="button" class="sec" id="f-batal">Batal</button><button type="submit" class="pri">Simpan</button></div>
+ </form>
+</div></div>
+
+<!-- DATA DIRI -->
+<div class="veil" id="meV" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
+ <div class="grab"></div>
+ <form id="mf">
+  <h2 id="m-title" tabindex="-1">Data diri</h2>
+  <label for="m-nama">Nama lengkap</label><input id="m-nama" autocomplete="name" autocapitalize="words">
+  <label for="m-nrp">NRP</label><div class="nrp"><span>253020</span><input id="m-nrp" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="___"></div>
+  <p class="hint">Ketik 3 digit terakhir NRP kamu.</p>
+  <div class="btns"><button type="button" class="sec" id="m-batal">Batal</button><button type="submit" class="pri">Simpan</button></div>
+ </form>
+</div></div>
+
+<!-- CARA PAKAI -->
+<div class="veil" id="helpV" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="h-help">
+ <div class="grab"></div>
+ <h2 id="h-help" tabindex="-1">Cara pakai Chat Dosen</h2>
+ <ol class="steps">
+  <li><b>Ketuk mata kuliah</b><span>Daftarnya urut per hari dan jam. Dosen dan nomornya sudah terisi. Tombol hijau di kanan langsung membuka chat WhatsApp.</span></li>
+  <li><b>Pilih keperluan</b><span>Izin, tanya tugas, kirim tugas, dan lainnya. Untuk tanggal, ketuk saja Hari ini, Besok, atau Jadwal kuliah.</span></li>
+  <li><b>Kenalkan dirimu sekali</b><span>Nama dan 3 digit terakhir NRP, misalnya 125. Awalan 253020 sudah otomatis.</span></li>
+  <li><b>Kirim lewat WhatsApp</b><span>Pesan sudah terisi di chat dosennya. Cek sekali lagi, lalu tekan kirim.</span></li>
+ </ol>
+ <div class="tips"><b>Perlu tahu</b>
+  <ul><li>"Selamat pagi/siang/sore/malam" ikut jam di HP kamu.</li>
+  <li>Nama, NRP, dan perubahan kontak hanya tersimpan di HP kamu.</li>
+  <li>Biar seperti aplikasi: di Safari ketuk Bagikan, lalu Tambah ke Layar Utama. Setelah itu bisa dibuka tanpa sinyal.</li></ul></div>
+ <button type="button" class="pri" id="helpOk" style="width:100%;margin-top:16px">Mengerti</button>
+</div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var load=function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+var save=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+var NRP_AWAL='253020';
+var DATA=[
+ {id:'m1',mk:'Mikrobiologi Pangan',jd:'Senin 08.50 · Ruang UBT',nama:'Ir. Neneng Suliasih, M.P.',sapa:'Ibu',pgl:'Neneng',no:'0812-2160-9289'},
+ {id:'m2',mk:'Profesionalisme dan Kepemimpinan',jd:'Senin 10.40 · SB403 · kelas B',nama:'',sapa:'Bapak',pgl:'Andre',no:'0811-9934-440'},
+ {id:'m3',mk:'Biokimia',jd:'Senin 13.00 · SB404',nama:'Istiyati Inayah, S.Si., M.Si.',sapa:'Ibu',pgl:'Isti',no:'0815-7156-863'},
+ {id:'m4',mk:'Teknologi Pengemasan',jd:'Selasa 08.50 · SB109',nama:'Ir. Thomas Gozali, M.P.',sapa:'Bapak',pgl:'Thomas',no:'0812-2174-049'},
+ {id:'m5',mk:'Kimia Pangan I',jd:'Selasa 10.40 · SB405',nama:'Nabila Marthia, S.T.',sapa:'Ibu',pgl:'Nabila',no:'0878-2147-3573'},
+ {id:'m6',mk:'Statistika',jd:'Selasa 13.00 · SB404',nama:'Shalli Nurhawa, S.T., M.T.',sapa:'Ibu',pgl:'Shalli',no:'0811-2224-223'},
+ {id:'m7',mk:'Ilmu Budaya Sunda',jd:'Rabu 08.50 · SB404',nama:'',sapa:'Bapak',pgl:'Rosikin',no:'+62 819-0315-4089'},
+ {id:'m8',mk:'Kimia Analitik',jd:'Rabu 10.40 · SB308',nama:'Rini Triani, S.Si., M.Sc., Ph.D.',sapa:'Ibu',pgl:'Rini',no:'0878-2212-5553'},
+ {id:'m9',mk:'Keamanan Pangan',jd:'Rabu 13.00 · SB404',nama:'Ir. Syarif Assalam, M.T.',sapa:'Bapak',pgl:'Syarif',no:'0812-2042-2918'}
+];
+// Data bawaan (DATA) selalu dipakai, kecuali yang diubah/dihapus/ditambah sendiri di HP ini.
+var hapus=load('wd-hapus',[]);
+function gabung(st){
+  var by={};st.forEach(function(k){by[k.id]=k});
+  var isDef=function(id){return DATA.some(function(d){return d.id===id})};
+  return DATA.filter(function(d){return hapus.indexOf(d.id)<0}).map(function(d){return by[d.id]&&by[d.id].edited?by[d.id]:d})
+    .concat(st.filter(function(k){return !isDef(k.id)&&k.edited}));
+}
+var kontak=gabung(load('wd-kontak2',[]));
+var prof=load('wd-prof2',{nama:'',nrp:''});prof={nama:prof.nama||'',nrp:prof.nrp||''};
+var pilih=load('wd-pilih',null),tplId=load('wd-tpl','tugas'),vals=load('wd-vals',{});
+var draft=load('wd-draft',null),tanpaSalam=load('wd-nosalam',[]);
+var dariDaftar=false;
+
+var TPL=[
+ {id:'tugas',label:'Tanya tugas',f:[['hal','Yang mau ditanyakan',{ph:'misal: batas pengumpulan laporan'}]],
+  b:function(v){return 'Izin bertanya, '+v.s+', terkait tugas '+v.mk+': '+(v.hal||'…')+'\n\nMohon arahannya.'}},
+ {id:'izin',label:'Izin tidak hadir',f:[['tgl','Hari/tanggal',{tgl:1}],['alasan','Alasan',{ph:'misal: sakit demam'}]],
+  b:function(v){return 'Izin, '+v.s+', saya tidak bisa mengikuti perkuliahan '+v.mk+' hari '+(v.tgl||'…')+' karena '+(v.alasan||'…')+'. Mohon maaf sebelumnya.'}},
+ {id:'telat',label:'Izin terlambat',f:[['tgl','Hari/tanggal',{tgl:1}],['lama','Kira-kira terlambat',{ph:'misal: 15 menit'}],['alasan','Alasan',{ph:'misal: ban motor bocor'}]],
+  b:function(v){return 'Izin, '+v.s+', saya kemungkinan terlambat sekitar '+(v.lama||'…')+' pada perkuliahan '+v.mk+' hari '+(v.tgl||'…')+' karena '+(v.alasan||'…')+'. Mohon maaf sebelumnya.'}},
+ {id:'jadwal',label:'Konfirmasi jadwal',f:[['acara','Kegiatan',{ph:'kuliah / kuis / UTS / UAS',opt:1}],['tgl','Hari/tanggal',{tgl:1}]],
+  b:function(v){return 'Izin bertanya, '+v.s+', apakah '+(v.acara||'perkuliahan')+' '+v.mk+' hari '+(v.tgl||'…')+' tetap berjalan sesuai jadwal?'}},
+ {id:'materi',label:'Minta materi',f:[['materi','Materi yang diminta',{ph:'misal: slide pertemuan 10'}]],
+  b:function(v){return 'Izin, '+v.s+', apakah saya boleh meminta '+(v.materi||'…')+' mata kuliah '+v.mk+'?'}},
+ {id:'nilai',label:'Tanya nilai',f:[['nilai','Nilai apa',{ph:'misal: UTS, tugas 2'}]],
+  b:function(v){return 'Izin bertanya, '+v.s+', terkait nilai '+(v.nilai||'…')+' mata kuliah '+v.mk+'. Mohon informasinya.'}},
+ {id:'konsul',label:'Minta waktu konsultasi',f:[['konsul','Yang mau dikonsultasikan',{ph:'misal: revisi laporan'}],['waktu','Usulan waktu',{ph:'misal: Kamis siang',opt:1}]],
+  b:function(v){return 'Izin, '+v.s+', saya ingin berkonsultasi terkait '+(v.konsul||'…')+' pada mata kuliah '+v.mk+'. '+(v.waktu?'Apakah '+v.s+' berkenan pada '+v.waktu+'?':'Kapan kira-kira '+v.s+' ada waktu luang?')}},
+ {id:'kirim',label:'Kirim tugas',f:[['tugas','Nama tugas',{ph:'misal: laporan praktikum 3'}]],
+  b:function(v){return 'Berikut saya kirimkan '+(v.tugas||'tugas')+' mata kuliah '+v.mk+'. Mohon maaf apabila masih ada kekurangan.'}},
+ {id:'bebas',label:'Tulis sendiri',f:[['isi','Isi pesan']],b:function(v){return v.isi||''}}
+];
+if(!TPL.some(function(t){return t.id===tplId}))tplId='tugas';
+var HARI=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+var HARI_JS=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+var BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+var salam=function(){var h=new Date().getHours();return h<11?'pagi':h<15?'siang':h<18?'sore':'malam'};
+var waNo=function(n){var d=String(n||'').replace(/\D/g,'');if(d.indexOf('0')===0)d='62'+d.slice(1);else if(d.indexOf('8')===0)d='62'+d;return d.length>=10?d:''};
+var inisial=function(n){return String(n||'').split(/\s+/).filter(function(w){return /^[A-Za-z]/.test(w)}).slice(0,2).map(function(w){return w[0]}).join('').toUpperCase()||'?'};
+var dosenOf=function(k){return k.nama||(k.pgl?k.sapa+' '+k.pgl:'')};
+var nrpFull=function(){return /^\d{3}$/.test(prof.nrp)?NRP_AWAL+prof.nrp:''};
+var profOk=function(){return !!(prof.nama&&nrpFull())};
+var byId=function(id){return kontak.filter(function(x){return x.id===id})[0]};
+var cur=function(){return byId(pilih)};
+var tpl=function(){return TPL.filter(function(x){return x.id===tplId})[0]};
+var keyNow=function(){return pilih+'|'+tplId};
+var fmtTgl=function(d){return HARI_JS[d.getDay()]+', '+d.getDate()+' '+BULAN[d.getMonth()]+' '+d.getFullYear()};
+var jamOf=function(k){var m=(k.jd||'').match(/(\d{1,2})[.:](\d{2})/);return m?[+m[1],+m[2]]:null};
+var hariOf=function(k){return HARI.filter(function(h){return (k.jd||'').indexOf(h)===0})[0]};
+var ruangOf=function(k){return ((k.jd||'').split('·')[1]||'').trim().replace(/^Ruang\s*/,'')};
+// Kapan kuliah ini berikutnya dimulai (hari ini kalau jamnya belum lewat)
+function berikut(k){
+  var h=hariOf(k);if(!h)return null;var j=jamOf(k)||[0,0];
+  var d=new Date(),plus=(HARI_JS.indexOf(h)-d.getDay()+7)%7;
+  var t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+plus,j[0],j[1]);
+  if(t<d)t.setDate(t.getDate()+7);return t;
+}
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('show')},2200)}
+function persist(){save('wd-kontak2',kontak);save('wd-hapus',hapus);save('wd-pilih',pilih);save('wd-tpl',tplId);save('wd-vals',vals);save('wd-prof2',prof);save('wd-draft',draft);save('wd-nosalam',tanpaSalam);
+  try{$('backup').value=btoa(unescape(encodeURIComponent(JSON.stringify({kontak:kontak,prof:prof}))))}catch(e){}}
+function salinTeks(t,ok){
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast(ok)},function(){toast('Tekan lama teksnya, lalu Salin')});
+  else toast('Tekan lama teksnya, lalu Salin');
+}
+function bukaVeil(v,fokus){v.hidden=false;document.body.style.overflow='hidden';if(fokus)$(fokus).focus()}
+function tutupVeil(v){v.hidden=true;if($('formV').hidden&&$('meV').hidden&&$('helpV').hidden)document.body.style.overflow=''}
+
+/* ---------- jadwal ---------- */
+function renderMe(){
+  var ok=profOk();$('meBtn').hidden=!ok;
+  if(ok){$('meAv').textContent=inisial(prof.nama);$('meNm').textContent=prof.nama.split(' ')[0]}
+}
+function renderNext(){
+  var best=null,bt=null;
+  kontak.forEach(function(k){var t=berikut(k);if(t&&(!bt||t<bt)){bt=t;best=k}});
+  $('next').hidden=!best;if(!best)return;
+  var now=new Date(),hari=new Date(now.getFullYear(),now.getMonth(),now.getDate()),selisih=Math.round((new Date(bt.getFullYear(),bt.getMonth(),bt.getDate())-hari)/864e5);
+  var kapan=selisih===0?'Hari ini':selisih===1?'Besok':HARI_JS[bt.getDay()];
+  var j=jamOf(best);
+  $('nx-when').textContent='Kuliah berikutnya · '+kapan+(j?' '+('0'+j[0]).slice(-2)+'.'+('0'+j[1]).slice(-2):'')+(ruangOf(best)?' · '+ruangOf(best):'');
+  $('nx-mk').textContent=best.mk;$('nx-ds').textContent=dosenOf(best)||'Dosen belum diisi';
+  $('nx-go').setAttribute('data-id',best.id);
+}
+function renderList(){
+  var q=$('cari').value.trim().toLowerCase(),hariIni=HARI_JS[new Date().getDay()];
+  var xs=kontak.filter(function(k){return [k.mk,k.nama,k.pgl,k.jd].join(' ').toLowerCase().indexOf(q)>=0});
+  var g={};xs.forEach(function(k){var d=hariOf(k)||'Lainnya';(g[d]=g[d]||[]).push(k)});
+  var menit=function(k){var j=jamOf(k);return j?j[0]*60+j[1]:9999};
+  var order=HARI.concat(['Lainnya']).filter(function(d){return g[d]});
+  $('list').innerHTML=order.length?order.map(function(d){
+    g[d].sort(function(a,b){return menit(a)-menit(b)});
+    return '<div class="day">'+d+(d===hariIni?'<span class="today">Hari ini</span>':'')+'</div><div class="group">'+g[d].map(function(k){
+      var j=jamOf(k),ds=dosenOf(k),n=waNo(k.no);
+      var st=!ds?'Dosen belum diisi':!n?ds+' · nomor belum ada':ds;
+      return '<div class="item"><button type="button" class="open" data-id="'+esc(k.id)+'">'+
+        '<span class="time">'+(j?('0'+j[0]).slice(-2)+'.'+('0'+j[1]).slice(-2):'–')+'<small>'+esc(ruangOf(k))+'</small></span>'+
+        '<span class="info"><span class="mk">'+esc(k.mk)+'</span><span class="ds'+(ds&&n?'':' miss')+'">'+esc(st)+'</span></span></button>'+
+        (n?'<a class="btn wa" href="https://wa.me/'+n+'" target="_blank" rel="noopener" aria-label="Chat '+esc(ds||k.mk)+' di WhatsApp"><svg class="i"><use href="#i-wa"/></svg></a>':'')+
+        '</div>'}).join('')+'</div>'}).join('')
+    :'<div class="empty">'+(kontak.length?'Tidak ada yang cocok dengan "'+esc($('cari').value.trim())+'".':'Belum ada mata kuliah.')+'</div>';
+  $('reset').hidden=!(hapus.length||kontak.some(function(k){return k.edited&&DATA.some(function(d){return d.id===k.id})}));
+}
+
+/* ---------- tulis pesan ---------- */
+function renderProf(){
+  $('profCard').hidden=profOk()&&!renderProf.edit;
+  if(!renderProf.edit){$('p-nama').value=prof.nama;$('p-nrp').value=prof.nrp}
+}
+function renderTpl(){
+  var k=cur(),t=tpl(),jb=berikut(k);
+  $('tpl').innerHTML=TPL.map(function(x){return '<button type="button" data-t="'+x.id+'" aria-pressed="'+(x.id===tplId)+'">'+x.label+'</button>'}).join('');
+  $('fields').innerHTML=t.f.map(function(f){
+    var key=f[0],lab=f[1],o=f[2]||{},id='v-'+key;
+    var h='<label for="'+id+'">'+lab+(o.opt?' <span class="opt">(boleh kosong)</span>':'')+'</label>'+
+      (key==='isi'?'<textarea id="'+id+'" data-v="'+key+'" rows="4"></textarea>':'<input id="'+id+'" data-v="'+key+'" autocomplete="off" placeholder="'+esc(o.ph||'')+'">');
+    if(o.tgl){var a=new Date(),b=new Date();b.setDate(b.getDate()+1);
+      var qs=[['Hari ini',a],['Besok',b]];if(jb)qs.push(['Jadwal kuliah ('+HARI_JS[jb.getDay()]+', '+jb.getDate()+' '+BULAN[jb.getMonth()].slice(0,3)+')',jb]);
+      h+='<div class="quick" role="group" aria-label="Isi tanggal cepat">'+qs.map(function(x){return '<button type="button" data-q="'+key+'" data-tg="'+esc(fmtTgl(x[1]))+'">'+esc(x[0])+'</button>'}).join('')+'</div>'}
+    return h}).join('')+
+    '<label class="check"><input type="checkbox" id="pakaiSalam"'+(k&&tanpaSalam.indexOf(k.id)>=0?'':' checked')+'>Buka dengan "Assalamu\'alaikum"</label>';
+  t.f.forEach(function(f){$('v-'+f[0]).value=vals[f[0]]||''});
+  $('lampir').hidden=tplId!=='kirim';
+  build();
+}
+function susun(){
+  var k=cur(),t=tpl(),s=k.sapa==='Ibu'?'Bu':'Pak',dosen=k.nama||k.pgl||'';
+  var buka=tanpaSalam.indexOf(k.id)>=0?'Selamat '+salam():"Assalamu'alaikum, selamat "+salam();
+  var head=buka+' '+k.sapa+(dosen?' '+dosen:'')+(/\.$/.test(dosen)?'':'.')+' Mohon maaf mengganggu waktunya, '+s+'.';
+  var nrp=nrpFull();
+  var intro='Saya '+(prof.nama||'…')+(nrp?' (NRP '+nrp+')':'')+' dari Teknologi Pangan kelas D.';
+  return [head+'\n'+intro,t.b(Object.assign({},vals,{s:s,mk:k.mk})),'Terima kasih atas waktu dan perhatiannya, '+s+'.'].filter(Boolean).join('\n\n');
+}
+function build(){
+  if(!cur())return;
+  var manual=draft&&draft.key===keyNow();
+  $('msg').value=manual?draft.text:susun();$('manual').hidden=!manual;update();
+}
+function kurang(){
+  var xs=[],manual=draft&&draft.key===keyNow();
+  if(!prof.nama)xs.push({t:'nama kamu',f:'p-nama'});
+  if(!nrpFull())xs.push({t:'3 digit NRP',f:'p-nrp'});
+  if(manual){if($('msg').value.indexOf('…')>=0)xs.push({t:'bagian bertanda … di pesan',f:'msg'});if(!$('msg').value.trim())xs.push({t:'isi pesan',f:'msg'})}
+  else tpl().f.forEach(function(f){if(!(f[2]||{}).opt&&!(vals[f[0]]||'').trim())xs.push({t:f[1].toLowerCase(),f:'v-'+f[0]})});
+  return xs;
+}
+function update(){
+  var k=cur();if(!k)return;
+  $('gw').setAttribute('data-v',$('msg').value);
+  var n=waNo(k.no),xs=kurang();
+  $('kirim').href=n?'https://wa.me/'+n+'?text='+encodeURIComponent($('msg').value):'#';
+  $('kirim').setAttribute('aria-disabled',String(!n||xs.length>0));
+  var d=new Date();$('now').textContent=('0'+d.getHours()).slice(-2)+'.'+('0'+d.getMinutes()).slice(-2);
+  Array.prototype.forEach.call(document.querySelectorAll('#compose input[id]'),function(el){el.classList.toggle('need',!!update.tried&&xs.some(function(x){return x.f===el.id}))});
+  $('kurang').hidden=!(update.tried&&xs.length);
+  $('kurangTxt').textContent=xs.length?'Belum diisi: '+xs.map(function(x){return x.t}).join(', ')+'.':'';
+  var h=d.getHours(),w='';
+  if(!n)w='Nomor WhatsApp dosen ini belum diisi. Ketuk ikon pensil di kanan atas untuk menambahkan.';
+  else if(h>=21||h<7)w='Sudah di luar jam wajar menghubungi dosen. Sebaiknya kirim besok pagi.';
+  else if(d.getDay()===0)w='Hari ini Minggu. Kalau tidak mendesak, kirim di hari kerja.';
+  $('jam').hidden=!w;$('jamTxt').textContent=w;
+}
+
+/* ---------- pindah layar ---------- */
+function show(){
+  var onC=location.hash==='#tulis'&&!!cur();
+  $('home').hidden=onC;$('compose').hidden=!onC;update.tried=false;renderProf.edit=false;
+  if(onC){var k=cur();$('c-mk').textContent=k.mk;$('c-ds').textContent=dosenOf(k)||'Dosen belum diisi';renderProf();renderTpl()}
+  else{renderMe();renderNext();renderList()}
+  window.scrollTo(0,0);
+}
+function tulis(id){pilih=id;persist();dariDaftar=true;location.hash='tulis'}
+
+/* ---------- form matkul ---------- */
+var sapaPilih='Ibu';
+function setSapa(s){sapaPilih=s;Array.prototype.forEach.call(document.querySelectorAll('.sapa button'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-s')===s))})}
+function bukaForm(id){
+  var k=id?byId(id):null;
+  $('f').setAttribute('data-id',id||'');$('f-title').textContent=k?'Ubah data':'Tambah mata kuliah';
+  $('f-mk').value=k?k.mk:'';$('f-jd').value=k?k.jd||'':'';$('f-nama').value=k?k.nama:'';setSapa(k?k.sapa:'Ibu');$('f-pgl').value=k?k.pgl:'';$('f-no').value=k?k.no:'';
+  $('f-hapus').hidden=!k;bukaVeil($('formV'),'f-title');
+}
+
+/* ---------- kejadian ---------- */
+$('list').addEventListener('click',function(e){var b=e.target.closest('[data-id]');if(b)tulis(b.getAttribute('data-id'))});
+$('nx-go').addEventListener('click',function(){tulis($('nx-go').getAttribute('data-id'))});
+$('cari').addEventListener('input',renderList);
+$('tambah').addEventListener('click',function(){bukaForm(null)});
+$('reset').addEventListener('click',function(){
+  if(!confirm('Kembalikan semua matkul dan kontak dosen bawaan? Perubahan kontak bawaan di HP ini akan dibatalkan. Matkul tambahanmu tetap ada.'))return;
+  hapus=[];kontak=gabung(kontak.filter(function(k){return !DATA.some(function(d){return d.id===k.id})}));draft=null;persist();show();toast('Daftar bawaan dikembalikan');
+});
+$('b-salin').addEventListener('click',function(){salinTeks($('backup').value,'Kode disalin')});
+$('b-pulih').addEventListener('click',function(){try{var d=JSON.parse(decodeURIComponent(escape(atob($('backup').value.trim()))));if(!Array.isArray(d.kontak))throw 0;
+  kontak=d.kontak.map(function(k){return {id:String(k.id||'k'+Math.random()),mk:String(k.mk||''),jd:String(k.jd||''),nama:String(k.nama||''),sapa:k.sapa==='Bapak'?'Bapak':'Ibu',pgl:String(k.pgl||''),no:String(k.no||''),edited:true}});
+  hapus=DATA.map(function(d){return d.id}).filter(function(id){return !kontak.some(function(k){return k.id===id})});
+  if(d.prof)prof={nama:String(d.prof.nama||''),nrp:String(d.prof.nrp||'').replace(/\D/g,'').slice(0,3)};persist();show();toast('Data dipulihkan')}catch(e){toast('Kode tidak valid')}});
+// data diri
+$('meBtn').addEventListener('click',function(){$('m-nama').value=prof.nama;$('m-nrp').value=prof.nrp;bukaVeil($('meV'),'m-title')});
+$('m-nrp').addEventListener('input',function(e){e.target.value=e.target.value.replace(/\D/g,'').slice(0,3)});
+$('m-batal').addEventListener('click',function(){tutupVeil($('meV'))});
+$('mf').addEventListener('submit',function(e){e.preventDefault();
+  var n=$('m-nama').value.trim(),r=$('m-nrp').value;
+  if(!n){toast('Isi nama dulu');$('m-nama').focus();return}
+  if(r.length!==3){toast('NRP: ketik 3 digit terakhirnya');$('m-nrp').focus();return}
+  prof={nama:n,nrp:r};persist();renderMe();tutupVeil($('meV'));toast('Data diri tersimpan')});
+// cara pakai
+$('helpBtn').addEventListener('click',function(){bukaVeil($('helpV'),'h-help');$('helpV').firstChild.scrollTop=0});
+$('helpOk').addEventListener('click',function(){save('wd-tour',1);tutupVeil($('helpV'))});
+// form matkul
+document.querySelector('.sapa').addEventListener('click',function(e){var b=e.target.closest('[data-s]');if(b)setSapa(b.getAttribute('data-s'))});
+$('f-batal').addEventListener('click',function(){tutupVeil($('formV'))});
+$('f-hapus').addEventListener('click',function(){
+  var id=$('f').getAttribute('data-id'),k=byId(id);
+  if(!confirm('Hapus '+(k?k.mk:'matkul ini')+' dari daftar di HP ini?'))return;
+  if(DATA.some(function(x){return x.id===id})&&hapus.indexOf(id)<0)hapus.push(id);
+  kontak=kontak.filter(function(x){return x.id!==id});
+  tutupVeil($('formV'));if(pilih===id){pilih=null;dariDaftar=false;location.hash=''}
+  persist();show();toast((k?k.mk:'Data')+' dihapus');
+});
+$('f').addEventListener('submit',function(e){
+  e.preventDefault();
+  var id=$('f').getAttribute('data-id')||('k'+Date.now());
+  var d={id:id,mk:$('f-mk').value.trim(),jd:$('f-jd').value.trim(),nama:$('f-nama').value.trim(),sapa:sapaPilih,pgl:$('f-pgl').value.trim(),no:$('f-no').value.trim(),edited:true};
+  if(!d.mk){toast('Nama mata kuliah wajib diisi');$('f-mk').focus();return}
+  if(d.no&&!waNo(d.no)){toast('Nomor WhatsApp belum valid');$('f-no').focus();return}
+  var i=-1;kontak.forEach(function(x,j){if(x.id===id)i=j});if(i>=0)kontak[i]=d;else kontak.push(d);
+  if(draft&&draft.key.indexOf(id+'|')===0)draft=null;
+  persist();tutupVeil($('formV'));show();toast('Tersimpan');
+});
+['formV','meV','helpV'].forEach(function(v){$(v).addEventListener('click',function(e){if(e.target===$(v)){if(v==='helpV')save('wd-tour',1);tutupVeil($(v))}})});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')['formV','meV','helpV'].forEach(function(v){if(!$(v).hidden)tutupVeil($(v))})});
+// tulis
+$('back').addEventListener('click',function(){if(dariDaftar){dariDaftar=false;history.back()}else location.hash=''});
+$('c-edit').addEventListener('click',function(){bukaForm(pilih)});
+window.addEventListener('hashchange',show);
+$('profCard').addEventListener('input',function(e){
+  if(e.target.id==='p-nrp')e.target.value=e.target.value.replace(/\D/g,'').slice(0,3);
+  renderProf.edit=true;prof={nama:$('p-nama').value.trim(),nrp:$('p-nrp').value};persist();build();
+});
+$('tpl').addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(!b)return;tplId=b.getAttribute('data-t');update.tried=false;persist();renderTpl()});
+$('fields').addEventListener('input',function(e){var k=e.target.getAttribute('data-v');if(!k)return;vals[k]=e.target.value;persist();build()});
+$('fields').addEventListener('change',function(e){if(e.target.id!=='pakaiSalam')return;var id=pilih;tanpaSalam=tanpaSalam.filter(function(x){return x!==id});if(!e.target.checked)tanpaSalam.push(id);persist();build()});
+$('fields').addEventListener('click',function(e){var b=e.target.closest('[data-q]');if(!b)return;var key=b.getAttribute('data-q');vals[key]=b.getAttribute('data-tg');$('v-'+key).value=vals[key];persist();build()});
+$('msg').addEventListener('input',function(){draft={key:keyNow(),text:$('msg').value};$('manual').hidden=false;persist();update()});
+$('ulang').addEventListener('click',function(){draft=null;persist();build();toast('Pesan disusun ulang dari isian')});
+$('kirim').addEventListener('click',function(e){
+  var k=cur();if(!k||!waNo(k.no)){e.preventDefault();toast('Nomor WhatsApp dosen belum diisi');return}
+  var xs=kurang();
+  if(xs.length){e.preventDefault();update.tried=true;update();toast('Lengkapi dulu: '+xs[0].t);var el=$(xs[0].f);if(el){el.focus();if(el.scrollIntoView)el.scrollIntoView({block:'center'})}}
+});
+$('salin').addEventListener('click',function(){salinTeks($('msg').value,'Pesan disalin')});
+
+persist();show();
+if(!load('wd-tour',0)&&$('compose').hidden)bukaVeil($('helpV'),'h-help');
+setInterval(function(){if($('compose').hidden){renderNext();return}var a=document.activeElement;if(!(draft&&draft.key===keyNow())&&!(a&&a.id==='msg'))build();else update()},60000);
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+})();
+</script>
+</body>
+</html>
